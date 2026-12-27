@@ -1,0 +1,22 @@
+<!doctype html><style>@font-face{font-family:Anton;src:url(/Anton-400.ttf)}body{margin:0;background:#000;font-family:Anton}</style><i style="position:absolute;opacity:0">x</i><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three'; import {LUA,CAM} from '/cena.mjs'; import {criarNivel,camera,S,D,DURACAO} from '/mundo.mjs';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js'; import {RenderPass} from 'three/addons/postprocessing/RenderPass.js'; import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js'; import {OutputPass} from 'three/addons/postprocessing/OutputPass.js'; import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+await document.fonts.load('100px Anton');
+const W=1080,H=1920,r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,powerPreference:'high-performance'}); r.setSize(W,H); document.body.append(r.domElement); r.toneMapping=THREE.ACESFilmicToneMapping; r.toneMappingExposure=1.15; r.shadowMap.enabled=true; r.shadowMap.type=THREE.PCFSoftShadowMap;
+const cena=new THREE.Scene(),cam=new THREE.PerspectiveCamera(CAM.fov,W/H,.1,200); cena.environment=new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(),.04).texture; cena.environmentIntensity=.1; cena.background=new THREE.Color('#05060f'); cena.add(new THREE.HemisphereLight(0x8c92e0,0x2b3a4a,.5));
+const sol=new THREE.DirectionalLight(new THREE.Color(...LUA.cor),LUA.forca*Math.PI); sol.castShadow=true; sol.shadow.mapSize.set(4096,4096); sol.shadow.radius=2.5; cena.add(sol,sol.target);
+const mundo=new THREE.Group();cena.add(mundo);
+const N=[0,1,2].map(i=>{const g=criarNivel(),e=S**i;let p=new THREE.Vector3();for(let k=0;k<i;k++)p.multiplyScalar(S).add(D);g.position.copy(p);g.scale.setScalar(e);mundo.add(g);g.updateMatrixWorld(true);const L=[],add=(cor,f,pos,dist,pai=g)=>{const l=new THREE.PointLight(cor,0,dist*e,2);l.position.set(...pos);pai.add(l);L.push([l,f,dist]);return l};
+ const {M,bal}=g.userData;M.lampada.emissiveIntensity=26;M.abajur.emissiveIntensity=5;
+ if(i<2){add('#ffc985',5.2,[.35,-.66,-.75],9);add('#ff9d4a',2.6,[.65,1.06,-1],7);for(const k of[-1,1])add('#ff1030',.9,[k*.94,-.05,.62],3,bal.sheepk);}
+ g.traverse(o=>{if(o.isMesh&&o.material.emissiveIntensity>3)o.castShadow=false});return{g,L,e}});
+const comp=new EffectComposer(r,new THREE.WebGLRenderTarget(W,H,{type:THREE.HalfFloatType,samples:8})); comp.addPass(new RenderPass(cena,cam)); comp.addPass(new UnrealBloomPass(new THREE.Vector2(W,H),.3,.5,1)); comp.addPass(new OutputPass());
+const gl=r.getContext(),px=new Uint8Array(4),suave=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
+window.placa=()=>gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL);
+window.quadro=q=>{const t0=performance.now(),s=q/24,c=camera(s/DURACAO),d=c.dist; const z=17.02/d; mundo.scale.setScalar(z);mundo.position.copy(c.alvo).multiplyScalar(-z);mundo.updateMatrixWorld(true); cam.position.copy(c.pos).sub(c.alvo).multiplyScalar(z);cam.near=.34;cam.far=680;cam.updateProjectionMatrix();cam.lookAt(0,0,0);
+ const fora=suave(.2,.42,d); N.forEach(({g,L,e},i)=>{g.userData.anima(s,g.worldToLocal(cam.position.clone()));const f=i==0?fora:1;L.forEach(([l,k,a])=>{l.intensity=k*e*e*z*z*f;l.distance=a*e*z});g.userData.vidro.material.uniforms.f.value=i==0?0:suave(62*e*1.02,62*e*1.5,d)}); N[2].g.visible=d<.6;N[0].g.visible=d>.17;
+ const v=new THREE.Vector3(...LUA.dir).normalize(),k=12.8;sol.target.position.set(0,0,0);sol.position.copy(v).multiplyScalar(37);Object.assign(sol.shadow.camera,{left:-k,right:k,top:k,bottom:-k,near:1.7,far:77});sol.shadow.camera.updateProjectionMatrix();sol.shadow.bias=-.0004;sol.shadow.normalBias=.02;
+ comp.render();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);return{ms:performance.now()-t0,img:r.domElement.toDataURL('image/png')}};
+window.pronto=true;
+</script>

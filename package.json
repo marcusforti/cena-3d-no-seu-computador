@@ -1,0 +1,18 @@
+{
+  "name": "cena-3d-no-seu-computador",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "teste": "node renderizar.mjs quadros-teste 0 192 48",
+    "video": "node renderizar.mjs quadros 0 192 1 && ffmpeg -y -framerate 24 -i quadros/%04d.png -c:v libx264 -crf 18 -pix_fmt yuv420p -movflags +faststart video.mp4",
+    "preparar-cpp": "brew install embree open-image-denoise && bash compilar.sh",
+    "teste-cpp": "node exportar.mjs && mkdir -p quadros-teste-cpp && ./render cena.bin quadros-teste-cpp 1080 1920 48 0 192 96",
+    "cpp": "node exportar.mjs && mkdir -p quadros-cpp && ./render cena.bin quadros-cpp 1080 1920 48 0 192 1 && ffmpeg -y -framerate 24 -i quadros-cpp/%04d.ppm -c:v libx264 -crf 18 -pix_fmt yuv420p -movflags +faststart video-cpp.mp4",
+    "teste-infinito": "node renderizar.mjs quadros-teste-infinito 0 480 60 infinito",
+    "infinito": "node renderizar.mjs quadros-infinito 0 480 1 infinito && ffmpeg -y -framerate 24 -i quadros-infinito/%04d.png -c:v libx264 -crf 18 -pix_fmt yuv420p -movflags +faststart video-infinito.mp4"
+  },
+  "dependencies": {
+    "playwright": "^1.49.0",
+    "three": "0.169.0"
+  }
+}

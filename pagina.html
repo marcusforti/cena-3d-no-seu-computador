@@ -1,0 +1,20 @@
+<!doctype html><style>body{margin:0;background:#000}</style><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three'; import {criarCena,animar,CAM,LUA,FPS} from '/cena.mjs';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js'; import {RenderPass} from 'three/addons/postprocessing/RenderPass.js'; import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js'; import {OutputPass} from 'three/addons/postprocessing/OutputPass.js'; import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+const W=1080,H=1920,r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,powerPreference:'high-performance'}); r.setSize(W,H); document.body.append(r.domElement);
+r.toneMapping=THREE.ACESFilmicToneMapping; r.toneMappingExposure=1.15; r.shadowMap.enabled=true; r.shadowMap.type=THREE.PCFSoftShadowMap;
+const cena=new THREE.Scene(),raiz=criarCena(); cena.add(raiz); const cam=new THREE.PerspectiveCamera(CAM.fov,W/H,.1,200); cam.position.set(...CAM.pos); cam.lookAt(...CAM.look);
+cena.environment=new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(),.04).texture; cena.environmentIntensity=.09;
+cena.add(new THREE.Mesh(new THREE.SphereGeometry(90,48,48),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,vertexShader:'varying vec3 d;void main(){d=(modelMatrix*vec4(position,1.)).xyz-cameraPosition;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 d;void main(){float t=clamp((normalize(d).y+.02)/.42,0.,1.);gl_FragColor=vec4(mix(vec3(.105,.085,.25),vec3(.012,.018,.075),sqrt(t)),1.);}'})));
+raiz.traverse(o=>{if(o.isMesh&&o.material.emissiveIntensity>3)o.castShadow=false});
+cena.add(new THREE.HemisphereLight(0x8c92e0,0x2b3a4a,.45));
+const s=new THREE.DirectionalLight(new THREE.Color(...LUA.cor),LUA.forca*Math.PI); s.position.set(...LUA.dir).multiplyScalar(20); s.castShadow=true; s.shadow.mapSize.set(4096,4096); Object.assign(s.shadow.camera,{left:-6,right:6,top:7,bottom:-6,near:1,far:45}); s.shadow.bias=-.0004; s.shadow.normalBias=.02; s.shadow.radius=3; cena.add(s);
+const pt=(cor,i,p,pai=cena,sombra=false,dist=0)=>{const l=new THREE.PointLight(cor,i,dist,2);l.position.set(...p);if(sombra){l.castShadow=true;l.shadow.mapSize.set(1024,1024);l.shadow.bias=-.002;l.shadow.normalBias=.02;l.shadow.radius=5;}pai.add(l);return l};
+const {bal,M:mm}=raiz.userData; mm.lampada.emissiveIntensity=26; mm.abajur.emissiveIntensity=5; pt('#ffc985',5.2,[.35,-.66,-.75],cena,true); pt('#ff9d4a',2.6,[.65,1.06,-1.0],cena,true); pt('#6fa8e0',.5,[-1.0,-1.0,.25],cena,false,3); const leds=[-1,1].map(k=>pt('#ff1030',.9,[k*.94,-.05,.62],bal.sheepk,false,3)); const fone=pt('#9fd0ff',0,[.95,.95,-.8],cena,false,3);
+const alvo=new THREE.WebGLRenderTarget(W,H,{type:THREE.HalfFloatType,samples:8}),comp=new EffectComposer(r,alvo); comp.addPass(new RenderPass(cena,cam)); comp.addPass(new UnrealBloomPass(new THREE.Vector2(W,H),.28,.5,1)); comp.addPass(new OutputPass());
+const gl=r.getContext(),px=new Uint8Array(4);
+window.placa=()=>{const e=gl.getExtension('WEBGL_debug_renderer_info');return gl.getParameter(e.UNMASKED_RENDERER_WEBGL)};
+window.quadro=(q,fecho)=>{const t0=performance.now();if(fecho){let u=Math.min(1,q/FPS/1.5);u=u*u*u*(u*(u*6-15)+10);const v=q/FPS*.03,m=(a,b)=>a+(b-a)*u;cam.position.set(m(CAM.pos[0],.35+v),m(CAM.pos[1],.15),m(CAM.pos[2],11.6-v*2));cam.lookAt(m(CAM.look[0],.12),m(CAM.look[1],-.42),m(CAM.look[2],-.9));}animar(raiz,q/FPS);const {M}=raiz.userData;leds.forEach(l=>l.intensity=.1*M.led.emissiveIntensity);fone.intensity=M.foneTela.emissiveIntensity*.25;comp.render();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);const ms=performance.now()-t0;return{ms,img:r.domElement.toDataURL('image/png')}};
+window.pronto=true;
+</script>
